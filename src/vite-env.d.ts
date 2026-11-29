@@ -12,3 +12,9 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+declare module 'virtual:vocab-bundle' {
+  export const VOCAB_HASH: string;
+  export const VOCAB_KEY: string;
+  export const VOCAB_PAYLOAD: string;
+}

@@ -21,7 +21,8 @@ import {
   LEVEL_STYLES,
   ARTICLE_PILL_STYLES,
 } from '@/types';
-import { subscribeToVocabulary, deleteVocabularyWord } from '@/services/vocabularyService';
+import { deleteVocabularyWord } from '@/services/vocabularyService';
+import { useVocabulary } from '@/contexts/VocabularyContext';
 import { speakGerman } from '@/services/audioService';
 import { useNetworkStatus } from '@/hooks';
 import { CustomSelect, CustomSelectOption } from '@/components/ui/CustomSelect';
@@ -60,9 +61,7 @@ export const WordBankView: React.FC<WordBankViewProps> = ({
   selectedLevel: controlledLevel,
   onSelectLevel: setControlledLevel,
 }) => {
-  const [words, setWords] = useState<VocabularyWord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [firestoreError, setFirestoreError] = useState<string | null>(null);
+  const { words, loading, error: firestoreError } = useVocabulary();
   const [searchQuery, setSearchQuery] = useState('');
   const [internalLevel, setInternalLevel] = useState<string>('all');
   const [selectedType, setSelectedType] = useState<string>('all');
@@ -87,24 +86,6 @@ export const WordBankView: React.FC<WordBankViewProps> = ({
       setInternalLevel(normalized);
     }
   };
-
-  // Real-time Firestore subscription (directly from Firestore DB)
-  useEffect(() => {
-    const unsubscribe = subscribeToVocabulary(
-      (loadedWords) => {
-        setWords(loadedWords);
-        setFirestoreError(null);
-        setLoading(false);
-      },
-      (error: any) => {
-        console.error('Firestore subscription error:', error);
-        setFirestoreError(error.message || 'Error connecting to Firestore database');
-        setLoading(false);
-      }
-    );
-
-    return () => unsubscribe();
-  }, []);
 
   // Filter words
   const filteredWords = words.filter((item) => {

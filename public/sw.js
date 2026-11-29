@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wortschatz-mm-v1';
+const CACHE_NAME = 'wortschatz-mm-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

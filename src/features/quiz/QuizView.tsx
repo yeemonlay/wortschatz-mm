@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Award,
   Volume2,
@@ -17,7 +17,7 @@ import {
   CEFR_LEVELS_LIST,
   LEVEL_STYLES,
 } from '@/types';
-import { subscribeToVocabulary } from '@/services/vocabularyService';
+import { useVocabulary } from '@/contexts/VocabularyContext';
 import { speakGerman } from '@/services/audioService';
 import { NoticeDialog } from '@/components/ui/NoticeDialog';
 import {
@@ -39,24 +39,9 @@ export const QuizView: React.FC<QuizViewProps> = ({
   words: propWords,
   loading: propLoading,
 }) => {
-  // Vocabulary data source (props or direct Firestore subscription)
-  const [internalWords, setInternalWords] = useState<VocabularyWord[]>([]);
-  const [internalLoading, setInternalLoading] = useState(true);
-
-  useEffect(() => {
-    if (propWords && propWords.length > 0) return;
-    const unsubscribe = subscribeToVocabulary(
-      (loaded) => {
-        setInternalWords(loaded);
-        setInternalLoading(false);
-      },
-      () => setInternalLoading(false)
-    );
-    return () => unsubscribe();
-  }, [propWords]);
-
-  const allWords = propWords !== undefined ? propWords : internalWords;
-  const loading = propLoading !== undefined ? propLoading : internalLoading;
+  const ctx = useVocabulary();
+  const allWords = propWords ?? ctx.words;
+  const loading = propLoading !== undefined ? propLoading : ctx.loading;
 
   // View state machine
   const [viewMode, setViewMode] = useState<ViewMode>('hub');

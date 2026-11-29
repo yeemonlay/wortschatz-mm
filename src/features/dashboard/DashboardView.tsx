@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Play } from 'lucide-react';
 import { NavigationTab, CEFRLevel, CEFR_LEVELS_LIST, LEVEL_STYLES, VocabularyWord } from '@/types';
-import { subscribeToVocabulary } from '@/services/vocabularyService';
+import { useVocabulary } from '@/contexts/VocabularyContext';
 
 interface DashboardViewProps {
   onNavigate: (tab: NavigationTab, level?: CEFRLevel) => void;
@@ -14,27 +14,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   words: propWords,
   loading: propLoading,
 }) => {
-  const [internalWords, setInternalWords] = useState<VocabularyWord[]>([]);
-  const [internalLoading, setInternalLoading] = useState(true);
-
-  // Auto-subscribe if words not supplied by parent
-  useEffect(() => {
-    if (propWords) return;
-    const unsubscribe = subscribeToVocabulary(
-      (loaded) => {
-        setInternalWords(loaded);
-        setInternalLoading(false);
-      },
-      (error) => {
-        console.error('Dashboard subscription error:', error);
-        setInternalLoading(false);
-      }
-    );
-    return () => unsubscribe();
-  }, [propWords]);
-
-  const words = propWords || internalWords;
-  const loading = propLoading !== undefined ? propLoading : internalLoading;
+  const ctx = useVocabulary();
+  const words = propWords ?? ctx.words;
+  const loading = propLoading !== undefined ? propLoading : ctx.loading;
 
   const getCountForLevel = (lvl: CEFRLevel): number => {
     return words.filter((w) => w.level.toUpperCase() === lvl.toUpperCase()).length;

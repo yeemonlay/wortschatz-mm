@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sync-vocab": "node scripts/sync-vocab.mjs",
+    "release": "npm run sync-vocab && npm run build && firebase deploy"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.1",

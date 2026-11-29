@@ -10,41 +10,19 @@ import { WordFormModal } from '@/components/modals/WordFormModal';
 import { ImportExportModal } from '@/components/modals/ImportExportModal';
 import { NavigationTab, VocabularyWord, CEFRLevel } from '@/types';
 import { subscribeToAuth } from '@/services/authService';
-import { subscribeToVocabulary } from '@/services/vocabularyService';
+import { VocabularyProvider, useVocabulary } from '@/contexts/VocabularyContext';
 import { User } from 'firebase/auth';
 
-export const App: React.FC = () => {
+const AppContent: React.FC<{ currentUser: User | null }> = ({ currentUser }) => {
   const [currentTab, setCurrentTab] = useState<NavigationTab>('dashboard');
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [selectedLevelFilter, setSelectedLevelFilter] = useState<string>('all');
-  const [words, setWords] = useState<VocabularyWord[]>([]);
-  const [wordsLoading, setWordsLoading] = useState(true);
+  const { words, loading: wordsLoading } = useVocabulary();
 
   // Modals state
   const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(false);
   const [isWordModalOpen, setIsWordModalOpen] = useState(false);
   const [isImportExportOpen, setIsImportExportOpen] = useState(false);
   const [editingWord, setEditingWord] = useState<VocabularyWord | null>(null);
-
-  // Listen to Firebase Auth state
-  useEffect(() => {
-    const unsubscribe = subscribeToAuth((user) => {
-      setCurrentUser(user);
-    });
-    return () => unsubscribe();
-  }, []);
-
-  // Real-time Firestore Vocabulary subscription
-  useEffect(() => {
-    const unsubscribe = subscribeToVocabulary(
-      (loaded) => {
-        setWords(loaded);
-        setWordsLoading(false);
-      },
-      () => setWordsLoading(false)
-    );
-    return () => unsubscribe();
-  }, []);
 
   const handleOpenWordModal = (word?: VocabularyWord) => {
     setEditingWord(word || null);
@@ -136,6 +114,24 @@ export const App: React.FC = () => {
         onClose={() => setIsImportExportOpen(false)}
       />
     </>
+  );
+};
+
+export const App: React.FC = () => {
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+
+  // Listen to Firebase Auth state
+  useEffect(() => {
+    const unsubscribe = subscribeToAuth((user) => {
+      setCurrentUser(user);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  return (
+    <VocabularyProvider isAdmin={!!currentUser}>
+      <AppContent currentUser={currentUser} />
+    </VocabularyProvider>
   );
 };
 

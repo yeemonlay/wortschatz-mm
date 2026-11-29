@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Volume2,
   Check,
@@ -21,7 +21,7 @@ import {
   LEVEL_STYLES,
   ARTICLE_PILL_STYLES,
 } from '@/types';
-import { subscribeToVocabulary } from '@/services/vocabularyService';
+import { useVocabulary } from '@/contexts/VocabularyContext';
 import { speakGerman } from '@/services/audioService';
 import { NoticeDialog } from '@/components/ui/NoticeDialog';
 
@@ -37,24 +37,9 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
   words: propWords,
   loading: propLoading,
 }) => {
-  // Vocabulary state (prop or internal subscription)
-  const [internalWords, setInternalWords] = useState<VocabularyWord[]>([]);
-  const [internalLoading, setInternalLoading] = useState(true);
-
-  useEffect(() => {
-    if (propWords && propWords.length > 0) return;
-    const unsubscribe = subscribeToVocabulary(
-      (loaded) => {
-        setInternalWords(loaded);
-        setInternalLoading(false);
-      },
-      () => setInternalLoading(false)
-    );
-    return () => unsubscribe();
-  }, [propWords]);
-
-  const allWords = propWords !== undefined ? propWords : internalWords;
-  const loading = propLoading !== undefined ? propLoading : internalLoading;
+  const ctx = useVocabulary();
+  const allWords = propWords ?? ctx.words;
+  const loading = propLoading !== undefined ? propLoading : ctx.loading;
 
   // View state machine
   const [viewMode, setViewMode] = useState<ViewMode>('hub');

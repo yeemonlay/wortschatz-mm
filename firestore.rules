@@ -3,14 +3,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // -----------------------------------------------------------------------
-    // vocabulary collection — public read, authenticated write
+    // vocabulary collection — Admin-only read & write (public uses local DB)
     // -----------------------------------------------------------------------
     match /vocabulary/{wordId} {
-      // Anyone can read vocabulary (public dictionary)
-      allow read: if true;
-
-      // Only authenticated admin users can create, update, or delete words
-      allow write: if request.auth != null;
+      // Only authenticated admin users can read, create, update, or delete words
+      allow read, write: if request.auth != null;
     }
 
     // -----------------------------------------------------------------------

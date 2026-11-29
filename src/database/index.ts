@@ -1,2 +1,2 @@
-// Database clients (Firebase Firestore & offline persistence)
-export {};
+// Local IndexedDB store & Firebase Firestore (Admin-only) database exports
+export { loadLocalVocabulary } from './localVocabStore';

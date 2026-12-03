@@ -19,8 +19,6 @@ firebase-adminsdk*.json
 # ==========================================
 Reference/
 reference/
-scripts/
-Scripts/
 mock/
 mocks/
 *.mock.html

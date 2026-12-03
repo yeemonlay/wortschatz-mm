@@ -252,8 +252,8 @@ export const WordBankView: React.FC<WordBankViewProps> = ({
             <button
               onClick={() => setSelectedCategory('all')}
               className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-bold border transition-all ${selectedCategory === 'all'
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
-                  : 'bg-white text-slate-600 border-slate-200'
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                : 'bg-white text-slate-600 border-slate-200'
                 }`}
             >
               All
@@ -266,8 +266,8 @@ export const WordBankView: React.FC<WordBankViewProps> = ({
                   key={cKey}
                   onClick={() => setSelectedCategory(cKey)}
                   className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${active
-                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
-                      : 'bg-white text-slate-600 border-slate-200'
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                    : 'bg-white text-slate-600 border-slate-200'
                     }`}
                 >
                   <CatIcon className="w-3 h-3 shrink-0" />
@@ -294,8 +294,8 @@ export const WordBankView: React.FC<WordBankViewProps> = ({
                   key={lvl}
                   onClick={() => handleSetLevel(lvl)}
                   className={`flex-1 py-1 text-center rounded-xl text-[10px] font-black transition-all ${active
-                      ? `${s.badgeBg} ${s.badgeText} ring-2 ring-indigo-600 ring-offset-1 ring-offset-white font-black`
-                      : 'text-slate-500'
+                    ? `${s.badgeBg} ${s.badgeText} ring-2 ring-indigo-600 ring-offset-1 ring-offset-white font-black`
+                    : 'text-slate-500'
                     }`}
                 >
                   {lvl}
@@ -393,13 +393,13 @@ export const WordBankView: React.FC<WordBankViewProps> = ({
                       "{item.exampleGerman}"
                     </p>
                   )}
-                  {(item.exampleEnglish || item.exampleMyanmar) && (
+                  {/* {(item.exampleEnglish || item.exampleMyanmar) && (
                     <p className="text-xs text-slate-500">
                       {item.exampleEnglish}
                       {item.exampleEnglish && item.exampleMyanmar ? ' • ' : ''}
                       {item.exampleMyanmar}
                     </p>
-                  )}
+                  )} */}
 
                   <div className="flex items-center justify-between pt-1 border-t border-slate-100 mt-1">
                     <span className="text-[10px] font-semibold text-slate-400 capitalize">
@@ -409,8 +409,8 @@ export const WordBankView: React.FC<WordBankViewProps> = ({
                       <button
                         onClick={() => handleAudioPlay(item.german, item.id)}
                         className={`p-1.5 rounded-lg transition-all ${audioPlaying === item.id
-                            ? 'bg-amber-100 text-amber-800 scale-105'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          ? 'bg-amber-100 text-amber-800 scale-105'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                           }`}
                         title="Listen to pronunciation"
                       >
@@ -527,8 +527,8 @@ export const WordBankView: React.FC<WordBankViewProps> = ({
               <button
                 onClick={() => handleSetLevel('all')}
                 className={`px-2.5 py-0.5 rounded-full text-xs font-bold transition-all ${selectedLevel === 'all'
-                    ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
                   }`}
               >
                 All
@@ -651,21 +651,21 @@ export const WordBankView: React.FC<WordBankViewProps> = ({
                         "{item.exampleGerman}"
                       </p>
                     )}
-                    {(item.exampleEnglish || item.exampleMyanmar) && (
+                    {/* {(item.exampleEnglish || item.exampleMyanmar) && (
                       <p className="text-sm text-slate-500">
                         {item.exampleEnglish}
                         {item.exampleEnglish && item.exampleMyanmar ? ' • ' : ''}
                         {item.exampleMyanmar}
                       </p>
-                    )}
+                    )} */}
                   </div>
 
                   <div className="flex items-center gap-1.5 self-center shrink-0">
                     <button
                       onClick={() => handleAudioPlay(item.german, item.id)}
                       className={`p-2 rounded-xl transition-all ${audioPlaying === item.id
-                          ? 'bg-amber-100 text-amber-800 scale-105'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        ? 'bg-amber-100 text-amber-800 scale-105'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       title="Listen"
                     >

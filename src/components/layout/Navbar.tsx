@@ -1,5 +1,5 @@
 import React from 'react';
-import { Layers, BookOpen, Sparkles, Award, Heart, Crown, Lock, Plus, Upload, Download } from 'lucide-react';
+import { Layers, BookOpen, Sparkles, Award, Heart, Crown, Lock, Download } from 'lucide-react';
 import { NavigationTab } from '@/types';
 import { cn } from '@/utils/cn';
 import { User } from 'firebase/auth';
@@ -9,8 +9,6 @@ interface NavbarProps {
   onSelectTab: (tab: NavigationTab) => void;
   currentUser: User | null;
   onOpenAdminLogin: () => void;
-  onOpenWordModal: () => void;
-  onOpenImportExport: () => void;
   onInstallApp?: () => void;
   isInstalled?: boolean;
   canInstall?: boolean;
@@ -21,8 +19,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSelectTab,
   currentUser,
   onOpenAdminLogin,
-  onOpenWordModal,
-  onOpenImportExport,
   onInstallApp,
   isInstalled = false,
 }) => {
@@ -96,33 +92,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           )}
 
           {isAdmin ? (
-            <div className="flex items-center gap-2">
-              {currentTab === 'dictionary' && (
-                <>
-                  <button
-                    onClick={onOpenImportExport}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-extrabold border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 transition shadow-2xs"
-                  >
-                    <Upload className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>Import/Export</span>
-                  </button>
-                  <button
-                    onClick={onOpenWordModal}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-extrabold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-xs"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Word</span>
-                  </button>
-                </>
-              )}
-              <button
-                onClick={onOpenAdminLogin}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold border border-amber-300"
-              >
-                <Crown className="w-3.5 h-3.5 text-amber-600 fill-amber-500" />
-                <span>Admin</span>
-              </button>
-            </div>
+            <button
+              onClick={onOpenAdminLogin}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold border border-amber-300"
+            >
+              <Crown className="w-3.5 h-3.5 text-amber-600 fill-amber-500" />
+              <span>Admin</span>
+            </button>
           ) : (
             <button
               onClick={onOpenAdminLogin}

@@ -15,6 +15,19 @@ import { VocabularyWord } from '@/types';
 
 const COLLECTION_NAME = 'vocabulary';
 
+/**
+ * Removes keys whose value is `undefined` because Cloud Firestore rejects `undefined` field values.
+ */
+function stripUndefined<T extends object>(obj: T): T {
+  const cleaned = {} as T;
+  for (const [key, value] of Object.entries(obj)) {
+    if (value !== undefined) {
+      (cleaned as Record<string, unknown>)[key] = value;
+    }
+  }
+  return cleaned;
+}
+
 // Subscribe to real-time updates directly from Cloud Firestore
 export const subscribeToVocabulary = (
   callback: (words: VocabularyWord[]) => void,
@@ -67,7 +80,7 @@ export const addVocabularyWord = async (
     updatedAt: now,
   };
 
-  await setDoc(newDocRef, newWord);
+  await setDoc(newDocRef, stripUndefined(newWord));
   return newDocRef.id;
 };
 
@@ -77,10 +90,10 @@ export const updateVocabularyWord = async (
   wordData: Partial<VocabularyWord>
 ): Promise<void> => {
   const docRef = doc(db, COLLECTION_NAME, id);
-  await updateDoc(docRef, {
+  await updateDoc(docRef, stripUndefined({
     ...wordData,
     updatedAt: Date.now(),
-  });
+  }));
 };
 
 // Delete a word from Firestore
@@ -130,17 +143,17 @@ export const batchImportVocabulary = async (
       if (overwriteDuplicates) {
         toUpdate.push({
           id: existing.id,
-          data: {
+          data: stripUndefined({
             ...raw,
             updatedAt: now,
-          },
+          }),
         });
       } else {
         skipped++;
       }
     } else {
       const newDocRef = doc(collection(db, COLLECTION_NAME));
-      const wordObj: VocabularyWord = {
+      const wordObj: VocabularyWord = stripUndefined({
         id: raw.id || newDocRef.id,
         german: raw.german.trim(),
         english: raw.english.trim(),
@@ -158,7 +171,7 @@ export const batchImportVocabulary = async (
         remark: raw.remark,
         createdAt: now,
         updatedAt: now,
-      };
+      });
       toAdd.push(wordObj);
       existingMap.set(normKey, wordObj);
     }

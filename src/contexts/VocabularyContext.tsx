@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { VocabularyWord } from '@/types';
 import { loadLocalVocabulary } from '@/database';
 import { subscribeToVocabulary } from '@/services/vocabularyService';
+import { syncPublicVocabulary } from '@/services/vocabSyncService';
 
 interface VocabularyContextValue {
   words: VocabularyWord[];
@@ -32,7 +33,7 @@ export const VocabularyProvider: React.FC<VocabularyProviderProps> = ({
     let cancelled = false;
 
     if (!isAdmin) {
-      // Public users read strictly from local IndexedDB / encoded bundle (0 Firestore reads)
+      // Public users read from local OTA cache / encoded bundle first, then check for OTA updates
       setLoading(true);
       loadLocalVocabulary()
         .then((loaded) => {
@@ -40,6 +41,15 @@ export const VocabularyProvider: React.FC<VocabularyProviderProps> = ({
             setWords(loaded);
             setError(null);
             setLoading(false);
+          }
+          return syncPublicVocabulary().catch((syncErr) => {
+            console.warn('Background OTA vocabulary sync failed:', syncErr);
+            return null;
+          });
+        })
+        .then((updatedWords) => {
+          if (!cancelled && updatedWords) {
+            setWords(updatedWords);
           }
         })
         .catch((err) => {

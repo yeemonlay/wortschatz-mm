@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "sync-vocab": "node scripts/sync-vocab.mjs",
     "push-vocab": "node scripts/push-vocab.mjs",
-    "release": "npm run sync-vocab && npm run build && firebase deploy"
+    "release": "npm run sync-vocab && npm run build"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.1",

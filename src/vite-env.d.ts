@@ -17,4 +17,5 @@ declare module 'virtual:vocab-bundle' {
   export const VOCAB_HASH: string;
   export const VOCAB_KEY: string;
   export const VOCAB_PAYLOAD: string;
+  export const VOCAB_BUILD_TIME: number;
 }

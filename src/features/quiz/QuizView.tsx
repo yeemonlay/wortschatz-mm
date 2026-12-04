@@ -18,7 +18,7 @@ import {
   LEVEL_STYLES,
 } from '@/types';
 import { useVocabulary } from '@/contexts/VocabularyContext';
-import { speakGerman } from '@/services/audioService';
+import { speakGerman, playCorrectSound, playIncorrectSound } from '@/services/audioService';
 import { NoticeDialog } from '@/components/ui/NoticeDialog';
 import {
   QuizMode,
@@ -143,6 +143,11 @@ export const QuizView: React.FC<QuizViewProps> = ({
     setIsAnswerSubmitted(true);
 
     const isCorrect = option.isCorrect;
+    if (isCorrect) {
+      playCorrectSound();
+    } else {
+      playIncorrectSound();
+    }
     const nextStreak = isCorrect ? currentStreak + 1 : 0;
 
     if (isCorrect) {

@@ -51,6 +51,16 @@ export function vocabBuildPlugin(): Plugin {
         .digest('hex')
         .slice(0, 16);
 
+      const maxUpdatedAt = Array.isArray(parsed)
+        ? parsed.reduce(
+            (max: number, item: { updatedAt?: number }) =>
+              typeof item?.updatedAt === 'number' && item.updatedAt > max
+                ? item.updatedAt
+                : max,
+            0
+          )
+        : 0;
+
       const keyStr = `wm-${hash}-k9`;
       const keyBuf = Buffer.from(keyStr, 'utf-8');
       const compressed = zlib.deflateSync(Buffer.from(compactJson, 'utf-8'), { level: 9 });
@@ -61,6 +71,7 @@ export function vocabBuildPlugin(): Plugin {
 export const VOCAB_HASH = ${JSON.stringify(hash)};
 export const VOCAB_KEY = ${JSON.stringify(keyStr)};
 export const VOCAB_PAYLOAD = ${JSON.stringify(payload)};
+export const VOCAB_BUILD_TIME = ${JSON.stringify(maxUpdatedAt)};
 `;
     },
   };

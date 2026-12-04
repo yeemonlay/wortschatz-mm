@@ -13,6 +13,7 @@ import {
   Database,
   ArrowUp,
   Loader2,
+  CloudUpload,
 } from 'lucide-react';
 import {
   VocabularyWord,
@@ -22,10 +23,12 @@ import {
   ARTICLE_PILL_STYLES,
 } from '@/types';
 import { deleteVocabularyWord } from '@/services/vocabularyService';
+import { publishVocabularySnapshot } from '@/services/vocabSyncService';
 import { useVocabulary } from '@/contexts/VocabularyContext';
 import { speakGerman } from '@/services/audioService';
 import { useNetworkStatus } from '@/hooks';
 import { CustomSelect, CustomSelectOption } from '@/components/ui/CustomSelect';
+import { NoticeDialog } from '@/components/ui/NoticeDialog';
 
 interface WordBankViewProps {
   isAdmin?: boolean;
@@ -71,9 +74,34 @@ export const WordBankView: React.FC<WordBankViewProps> = ({
   // Progressive batching & scroll state
   const [visibleCount, setVisibleCount] = useState<number>(BATCH_SIZE);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishNotice, setPublishNotice] = useState<{ title: string; message: string } | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   const isOnline = useNetworkStatus();
+
+  const handlePublishUpdates = async () => {
+    if (publishing) return;
+    setPublishing(true);
+    try {
+      const meta = await publishVocabularySnapshot();
+      setPublishNotice({
+        title: 'Vocabulary Published',
+        message: `Published ${meta.wordCount} words (${meta.version}). Public users will receive this update on their next online app open.`,
+      });
+    } catch (err) {
+      console.error('Failed to publish vocabulary snapshot:', err);
+      setPublishNotice({
+        title: 'Publish Failed',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Unable to publish vocabulary updates. Please check your connection and permissions.',
+      });
+    } finally {
+      setPublishing(false);
+    }
+  };
 
   // Support controlled level (from Dashboard navigation) or internal level
   const selectedLevel = controlledLevel !== undefined ? controlledLevel.toLowerCase() : internalLevel.toLowerCase();
@@ -216,14 +244,31 @@ export const WordBankView: React.FC<WordBankViewProps> = ({
                   : `${Math.min(visibleWords.length, filteredWords.length)} of ${filteredWords.length} shown`}
               </p>
             </div>
-            <div className="w-28 shrink-0">
-              <CustomSelect
-                value={selectedType}
-                onChange={setSelectedType}
-                options={TYPE_OPTIONS}
-                buttonClassName="h-[34px] px-2.5 pr-7 text-[11px] bg-white rounded-xl"
-                menuClassName="right-0 left-auto min-w-[140px]"
-              />
+            <div className="flex items-center gap-2 shrink-0">
+              {isAdmin && (
+                <button
+                  onClick={handlePublishUpdates}
+                  disabled={publishing}
+                  className="h-[34px] px-2.5 bg-emerald-600 text-white text-[11px] font-bold rounded-xl hover:bg-emerald-700 disabled:opacity-60 flex items-center gap-1 shadow-2xs transition-all"
+                  title="Publish vocabulary updates to all users"
+                >
+                  {publishing ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <CloudUpload className="w-3.5 h-3.5" />
+                  )}
+                  <span>{publishing ? 'Publishing...' : 'Publish'}</span>
+                </button>
+              )}
+              <div className="w-28 shrink-0">
+                <CustomSelect
+                  value={selectedType}
+                  onChange={setSelectedType}
+                  options={TYPE_OPTIONS}
+                  buttonClassName="h-[34px] px-2.5 pr-7 text-[11px] bg-white rounded-xl"
+                  menuClassName="right-0 left-auto min-w-[140px]"
+                />
+              </div>
             </div>
           </div>
 
@@ -462,6 +507,19 @@ export const WordBankView: React.FC<WordBankViewProps> = ({
 
             {isAdmin && (
               <div className="flex items-center gap-2">
+                <button
+                  onClick={handlePublishUpdates}
+                  disabled={publishing}
+                  className="px-3 py-1.5 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 disabled:opacity-60 flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
+                  title="Publish vocabulary updates to all users"
+                >
+                  {publishing ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <CloudUpload className="w-3.5 h-3.5" />
+                  )}
+                  <span>{publishing ? 'Publishing...' : 'Publish Updates'}</span>
+                </button>
                 <button
                   onClick={onOpenImportExport}
                   className="px-3 py-1.5 bg-white border border-slate-200 text-xs font-bold rounded-xl hover:bg-slate-50 flex items-center gap-1.5 shadow-2xs transition-all"
@@ -732,6 +790,13 @@ export const WordBankView: React.FC<WordBankViewProps> = ({
           <ArrowUp className="w-4 h-4" />
         </button>
       )}
+
+      <NoticeDialog
+        isOpen={publishNotice !== null}
+        title={publishNotice?.title ?? ''}
+        message={publishNotice?.message ?? ''}
+        onClose={() => setPublishNotice(null)}
+      />
     </div>
   );
 };

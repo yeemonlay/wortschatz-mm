@@ -75,12 +75,13 @@ jobs:
           Issue Description:
           $ISSUE_BODY"
 
-          USED_MODEL="openrouter/google/gemini-2.5-flash-lite"
+          USED_MODEL="openrouter/google/gemini-2.5-flash"
           aider \
             --model "$USED_MODEL" \
             --yes-always \
             --no-auto-commits \
-            --map-tokens 1024 \
+            --no-detect-urls \
+            --map-tokens 4096 \
             --message "$PROMPT"
 
           if [[ -n $(git status -s) ]]; then

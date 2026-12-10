@@ -1,0 +1,164 @@
+name: AI PR Reviser
+
+on:
+  issue_comment:
+    types: [created]
+
+concurrency:
+  group: ai-revise-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  revise-pr:
+    if: |
+      github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/revise') &&
+      (
+        github.event.comment.author_association == 'OWNER' ||
+        github.event.comment.author_association == 'MEMBER' ||
+        github.event.comment.author_association == 'COLLABORATOR'
+      ) &&
+      !endsWith(github.event.comment.user.login, '[bot]')
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Acknowledge Revision Request
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '🤖 PR review feedback ကို စစ်ဆေးပြီး code ပြင်ဆင်နေပါပြီ...'
+            })
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get PR Metadata & Checkout PR Branch
+        id: pr_info
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PR_BRANCH=$(gh pr view "${{ github.event.issue.number }}" --json headRefName -q .headRefName)
+          BASE_BRANCH=$(gh pr view "${{ github.event.issue.number }}" --json baseRefName -q .baseRefName)
+          echo "pr_branch=$PR_BRANCH" >> "$GITHUB_OUTPUT"
+          echo "base_branch=$BASE_BRANCH" >> "$GITHUB_OUTPUT"
+
+          git config user.name "AI Issue Bot"
+          git config user.email "ai-bot@users.noreply.github.com"
+          git fetch origin "$BASE_BRANCH" "$PR_BRANCH"
+          git checkout -B "$PR_BRANCH" "origin/$PR_BRANCH"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Aider
+        run: pip install aider-chat
+
+      - name: Run AI Revision via OpenRouter
+        id: ai_revise
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          PR_TITLE: ${{ github.event.issue.title }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          BASE_BRANCH: ${{ steps.pr_info.outputs.base_branch }}
+        run: |
+          CURRENT_DIFF=$(git diff "origin/${BASE_BRANCH}...HEAD")
+
+          PROMPT="Revise the current Pull Request based on the reviewer's feedback. Follow existing code style, keep changes minimal, and do not modify unrelated files.
+
+          PR Title: $PR_TITLE
+
+          Reviewer Feedback:
+          $COMMENT_BODY
+
+          Current PR Diff:
+          $CURRENT_DIFF"
+
+          USED_MODEL="openrouter/google/gemini-2.5-flash-lite"
+          aider \
+            --model "$USED_MODEL" \
+            --yes-always \
+            --no-auto-commits \
+            --map-tokens 1024 \
+            --message "$PROMPT"
+
+          if [[ -n $(git status -s) ]]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            echo "used_model=$USED_MODEL" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node.js
+        if: steps.ai_revise.outputs.has_changes == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Verify TypeScript & Vite Build
+        if: steps.ai_revise.outputs.has_changes == 'true'
+        id: build_check
+        run: |
+          npm ci
+          if npm run build; then
+            echo "status=passed" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit & Push Revision
+        if: steps.ai_revise.outputs.has_changes == 'true' && steps.build_check.outputs.status == 'passed'
+        run: |
+          git add .
+          git commit -m "chore: revise PR #${{ github.event.issue.number }} per review feedback"
+          git push origin "${{ steps.pr_info.outputs.pr_branch }}"
+
+      - name: Notify Revision Pushed
+        if: steps.ai_revise.outputs.has_changes == 'true' && steps.build_check.outputs.status == 'passed'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '✅ Review feedback အတိုင်း ပြင်ဆင်ပြီး PR branch တွင် update တင်ပြီးပါပြီ (`npm run build` passed)။'
+            })
+
+      - name: Notify if Build Failed
+        if: steps.ai_revise.outputs.has_changes == 'true' && steps.build_check.outputs.status == 'failed'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '⚠️ AI Agent မှ ပြင်ဆင်မှု ပြုလုပ်ခဲ့သော်လည်း `npm run build` fail ဖြစ်သောကြောင့် commit မတင်ခဲ့ပါ။ (Workflow logs တွင် ကြည့်ရှုနိုင်ပါသည်)'
+            })
+
+      - name: Notify if No Changes Made
+        if: steps.ai_revise.outputs.has_changes == 'false'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '⚠️ ဒီ feedback အတွက် AI Agent မှ Code အပြောင်းအလဲ တစ်စုံတစ်ရာ မပြုလုပ်နိုင်ခဲ့ပါ။'
+            })

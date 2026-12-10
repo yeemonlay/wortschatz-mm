@@ -62,7 +62,7 @@ jobs:
           git config user.email "ai-bot@users.noreply.github.com"
           git checkout -b "fix/issue-${{ github.event.issue.number }}"
 
-      - name: Run AI Fix via OpenRouter (with Fallback Model)
+      - name: Run AI Fix via OpenRouter
         id: ai_fix
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -75,24 +75,13 @@ jobs:
           Issue Description:
           $ISSUE_BODY"
 
-          USED_MODEL="openrouter/openrouter/free"
+          USED_MODEL="openrouter/google/gemini-2.5-flash-lite"
           aider \
             --model "$USED_MODEL" \
             --yes-always \
             --no-auto-commits \
             --map-tokens 1024 \
-            --message "$PROMPT" || true
-
-          if [[ -z $(git status -s) ]]; then
-            echo "Primary model produced no changes; falling back to google/gemini-2.5-flash-lite..."
-            USED_MODEL="openrouter/google/gemini-2.5-flash-lite"
-            aider \
-              --model "$USED_MODEL" \
-              --yes-always \
-              --no-auto-commits \
-              --map-tokens 1024 \
-              --message "$PROMPT" || true
-          fi
+            --message "$PROMPT"
 
           if [[ -n $(git status -s) ]]; then
             echo "has_changes=true" >> "$GITHUB_OUTPUT"

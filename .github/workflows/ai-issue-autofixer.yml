@@ -1,0 +1,183 @@
+name: AI Issue Auto-Fixer
+
+on:
+  issues:
+    types: [opened, labeled]
+
+# Issue တစ်ခုတည်းအတွက် workflow နှစ်ခုပြိုင်မ run အောင် ကာကွယ်ခြင်း
+concurrency:
+  group: ai-fix-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  auto-fix-issue:
+    # Standard Rules:
+    # 1. 'ai-fix' label ပါရမည်
+    # 2. Issue တင်သူသည် OWNER, MEMBER သို့မဟုတ် COLLABORATOR ဖြစ်ရမည်
+    # 3. Bot account များတင်သော Issue မဖြစ်ရ
+    if: |
+      contains(github.event.issue.labels.*.name, 'ai-fix') &&
+      (
+        github.event.issue.author_association == 'OWNER' ||
+        github.event.issue.author_association == 'MEMBER' ||
+        github.event.issue.author_association == 'COLLABORATOR'
+      ) &&
+      !endsWith(github.event.issue.user.login, '[bot]')
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Acknowledge Issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '🤖 AI Agent စတင်အလုပ်လုပ်နေပါပြီ။ Codebase ကို စစ်ဆေးပြီး Fix PR တင်ပေးပါမယ်...'
+            })
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Aider
+        run: pip install aider-chat
+
+      - name: Create Fix Branch
+        run: |
+          git config user.name "AI Issue Bot"
+          git config user.email "ai-bot@users.noreply.github.com"
+          git checkout -b "fix/issue-${{ github.event.issue.number }}"
+
+      - name: Run AI Fix via OpenRouter (with Fallback Model)
+        id: ai_fix
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          PROMPT="Fix the following GitHub issue carefully. Follow existing code style, keep changes minimal, and do not modify unrelated files.
+
+          Issue Title: $ISSUE_TITLE
+          Issue Description:
+          $ISSUE_BODY"
+
+          USED_MODEL="openrouter/openrouter/free"
+          aider \
+            --model "$USED_MODEL" \
+            --yes-always \
+            --no-auto-commits \
+            --map-tokens 1024 \
+            --message "$PROMPT" || true
+
+          if [[ -z $(git status -s) ]]; then
+            echo "Primary model produced no changes; falling back to google/gemini-2.5-flash-lite..."
+            USED_MODEL="openrouter/google/gemini-2.5-flash-lite"
+            aider \
+              --model "$USED_MODEL" \
+              --yes-always \
+              --no-auto-commits \
+              --map-tokens 1024 \
+              --message "$PROMPT" || true
+          fi
+
+          if [[ -n $(git status -s) ]]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            echo "used_model=$USED_MODEL" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node.js
+        if: steps.ai_fix.outputs.has_changes == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Verify TypeScript & Vite Build
+        if: steps.ai_fix.outputs.has_changes == 'true'
+        id: build_check
+        run: |
+          npm ci
+          if npm run build; then
+            echo "status=passed" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit & Push Changes
+        if: steps.ai_fix.outputs.has_changes == 'true' && steps.build_check.outputs.status == 'passed'
+        env:
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+        run: |
+          git add .
+          git commit -m "fix: resolve issue #${{ github.event.issue.number }} - $ISSUE_TITLE"
+          git push -u origin "fix/issue-${{ github.event.issue.number }}"
+
+      - name: Create Pull Request
+        if: steps.ai_fix.outputs.has_changes == 'true' && steps.build_check.outputs.status == 'passed'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          USED_MODEL: ${{ steps.ai_fix.outputs.used_model }}
+        run: |
+          PR_BODY=$(cat <<EOF
+          ### Automated AI Fix
+          Closes #${{ github.event.issue.number }}
+
+          - **Model:** \`$USED_MODEL\`
+          - **Build Check:** ✅ \`npm run build\` passed
+
+          ⚠️ *Please review the changes before merging.*
+          EOF
+          )
+
+          gh pr create \
+            --base "${{ github.event.repository.default_branch }}" \
+            --head "fix/issue-${{ github.event.issue.number }}" \
+            --title "🤖 Fix #${{ github.event.issue.number }}: $ISSUE_TITLE" \
+            --body "$PR_BODY" \
+            --label "ai-generated" || \
+          gh pr create \
+            --base "${{ github.event.repository.default_branch }}" \
+            --head "fix/issue-${{ github.event.issue.number }}" \
+            --title "🤖 Fix #${{ github.event.issue.number }}: $ISSUE_TITLE" \
+            --body "$PR_BODY"
+
+      - name: Notify if Build Failed
+        if: steps.ai_fix.outputs.has_changes == 'true' && steps.build_check.outputs.status == 'failed'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '⚠️ AI Agent မှ Code ပြင်ဆင်မှု ပြုလုပ်ခဲ့သော်လည်း `npm run build` fail ဖြစ်သောကြောင့် PR မတင်ပေးခဲ့ပါ။ (Workflow logs တွင် အသေးစိတ် ကြည့်ရှုနိုင်ပါသည်)'
+            })
+
+      - name: Notify if No Changes Made
+        if: steps.ai_fix.outputs.has_changes == 'false'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '⚠️ AI Agent မှ ဒီ Issue အတွက် Code အပြောင်းအလဲ တစ်စုံတစ်ရာ မပြုလုပ်နိုင်ခဲ့ပါ။'
+            })

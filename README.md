@@ -65,7 +65,7 @@ Learning German requires mastering grammatical nuances that many language apps o
 | Domain | Technology / Library | Description |
 |---|---|---|
 | **Frontend Framework** | [React 18](https://react.dev/) | Component-based user interface architecture |
-| **Build Tool** | [Vite 6](https://vitejs.dev/) | Next-generation fast frontend tooling and HMR |
+| **Build Tool** | [Vite](https://vitejs.dev/) | Next-generation fast frontend tooling and HMR |
 | **Language** | [TypeScript](https://www.typescriptlang.org/) | Strict static typing for bug prevention and maintainability |
 | **Styling & Design** | [Tailwind CSS 3](https://tailwindcss.com/) + PostCSS | Utility-first responsive design matching modern mobile aesthetics |
 | **Icons** | [Lucide React](https://lucide.dev/) | Clean, consistent, lightweight SVG iconography |
@@ -83,7 +83,4 @@ We welcome contributions from the community! Whether you are fixing a typo, impr
 
 ### 🐛 Reporting Issues
 
-If you encounter a bug, incorrect translation, or grammar error, feel free to open an issue on GitHub:
-
-
----
+If you encounter a bug, incorrect translation, or grammar error, feel free to open an issue on the GitHub repository.

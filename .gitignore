@@ -100,3 +100,4 @@ ios/App/DerivedData/
 .temp/
 tmp/
 scratch/
+.aider*
